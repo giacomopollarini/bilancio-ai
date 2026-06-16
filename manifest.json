@@ -1,0 +1,17 @@
+{
+  "name": "BilancioAI",
+  "short_name": "BilancioAI",
+  "description": "Analisi AI di bilanci aziendali italiani",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#060912",
+  "theme_color": "#060912",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='40' fill='%23060912'/><text x='96' y='130' font-size='110' text-anchor='middle' font-family='system-ui' font-weight='900' fill='%233B82F6'>B</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

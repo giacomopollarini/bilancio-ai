@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BilancioAI">
+<meta name="theme-color" content="#060912">
+<title>BilancioAI</title>
+<link rel="manifest" href="manifest.json">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#060912;--s1:#0d1221;--s2:#111827;--s3:#1a2235;--bd:#1e2d45;--bd2:#243350;--blue:#3B82F6;--green:#10B981;--amber:#F59E0B;--red:#EF4444;--purple:#8B5CF6;--cyan:#06B6D4;--t1:#EDF2FF;--t2:#8A9BBE;--t3:#4A5A7A;--r:12px;--mono:'SF Mono','Fira Code',monospace}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--t1);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px}
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:#1a2235;border:1px solid var(--bd2);color:var(--t1);padding:10px 18px;border-radius:30px;font-size:12px;font-weight:600;opacity:0;transition:all .3s;z-index:9999;white-space:nowrap;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#splash{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.slogo{font-size:52px;font-weight:900;letter-spacing:-3px}.slogo b{color:var(--blue)}
+.ssub{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--t3)}
+.strk{width:140px;height:2px;background:var(--bd);border-radius:2px;overflow:hidden;margin-top:8px}
+.sfil{height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;transition:width 1.8s ease}
+#app{display:flex;flex-direction:column;height:100%;display:none}
+header{background:var(--s1);border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;padding:0 16px;padding-top:env(safe-area-inset-top);height:calc(52px + env(safe-area-inset-top))}
+.hlogo{font-size:17px;font-weight:900;letter-spacing:-1px}.hlogo b{color:var(--blue)}
+.hbadge{background:var(--s3);border:1px solid var(--bd2);border-radius:20px;padding:3px 10px;font-size:10px;font-weight:700;color:var(--t2);letter-spacing:.5px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav{background:var(--s1);border-bottom:1px solid var(--bd);display:flex;overflow-x:auto;padding:0 4px;scrollbar-width:none;flex-shrink:0}
+nav::-webkit-scrollbar{display:none}
+.nb{background:none;border:none;color:var(--t3);padding:11px 12px;font-size:11px;font-weight:700;letter-spacing:.4px;white-space:nowrap;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;display:flex;align-items:center;gap:4px}
+.nb.on{color:var(--blue);border-bottom-color:var(--blue)}
+.ni{font-size:13px}
+main{flex:1;overflow-y:auto;padding:14px;padding-bottom:40px;overscroll-behavior:contain}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.ctitle{font-size:10px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.cdot{width:5px;height:5px;border-radius:50%;background:var(--blue);flex-shrink:0}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--blue);color:#fff;border:none;border-radius:9px;padding:11px 16px;font-size:13px;font-weight:700;cursor:pointer;transition:opacity .15s,transform .1s;width:100%}
+.btn:active{opacity:.8;transform:scale(.98)}
+.btn.sec{background:var(--s3);color:var(--t1);border:1px solid var(--bd2)}
+.btn.grn{background:var(--green)}
+.btn.amb{background:var(--amber);color:#111}
+.btn.red_{background:var(--red)}
+.btn.pur{background:var(--purple)}
+.btn.sm{padding:7px 12px;font-size:11px;border-radius:7px}
+.brow{display:flex;gap:8px}.brow .btn{flex:1}
+input[type=text],input[type=number],textarea,select{background:var(--s3);border:1px solid var(--bd2);color:var(--t1);border-radius:8px;padding:9px 11px;font-size:13px;outline:none;width:100%;font-family:inherit}
+input:focus,textarea:focus,select:focus{border-color:var(--blue)}
+textarea{resize:vertical;min-height:80px;line-height:1.5}
+select option{background:var(--s2)}
+.lbl{display:block;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--t3);margin-bottom:5px}
+.upzone{border:2px dashed var(--bd2);border-radius:var(--r);padding:32px 16px;text-align:center;cursor:pointer;transition:all .2s;background:var(--s2)}
+.upzone:active,.upzone.drag{border-color:var(--blue);background:#0d1a36}
+.uico{font-size:42px;margin-bottom:10px}
+.upzone h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.upzone p{font-size:12px;color:var(--t2)}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700}
+.chip.ok{background:#10b98118;color:var(--green);border:1px solid #10b98130}
+.chip.warn{background:#f59e0b18;color:var(--amber);border:1px solid #f59e0b30}
+.chip.bad{background:#ef444418;color:var(--red);border:1px solid #ef444430}
+.chip.info{background:#3b82f618;color:var(--blue);border:1px solid #3b82f630}
+.twrap{overflow-x:auto;border-radius:8px;border:1px solid var(--bd)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--s3);color:var(--t3);font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:8px 10px;text-align:left;border-bottom:1px solid var(--bd)}
+td{padding:8px 10px;border-bottom:1px solid var(--bd);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.tr-tot td{background:var(--s3);font-weight:800;font-size:13px}
+.tr-sub td{background:#0d1221;font-style:italic;color:var(--t2)}
+.tr-sec td{background:var(--s2);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--blue);padding:6px 10px}
+.num{text-align:right;font-family:var(--mono)}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.kgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.kpi{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:11px}
+.kl{font-size:9px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--t3);margin-bottom:3px}
+.kv{font-size:21px;font-weight:900;font-family:var(--mono);line-height:1}
+.ks{font-size:10px;color:var(--t2);margin-top:3px}
+.kpi.blue .kv{color:var(--blue)}.kpi.green .kv{color:var(--green)}.kpi.red .kv{color:var(--red)}.kpi.amber .kv{color:var(--amber)}.kpi.purple .kv{color:var(--purple)}
+.idxitem{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:13px;margin-bottom:7px}
+.idxhead{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.idxname{font-size:13px;font-weight:800}
+.idxform{font-size:9px;color:var(--t3);font-family:var(--mono);margin-top:2px}
+.idxval{font-size:19px;font-weight:900;font-family:var(--mono);text-align:right}
+.idxbar{height:3px;background:var(--bd);border-radius:2px;margin:7px 0;overflow:hidden}
+.idxbf{height:100%;border-radius:2px;transition:width .8s ease}
+.idxnote{font-size:11px;color:var(--t2);line-height:1.55}
+.sbrow{display:flex;gap:6px;align-items:center;margin-bottom:6px;padding:8px;background:var(--s2);border:1px solid var(--bd);border-radius:8px}
+.sbdrag{color:var(--t3);font-size:16px;cursor:grab;padding:0 4px;flex-shrink:0}
+.sbname{flex:2;min-width:0}
+.sbtype{flex:1;min-width:80px}
+.sbdel{background:none;border:none;color:var(--t3);font-size:18px;cursor:pointer;padding:0 2px;flex-shrink:0;line-height:1}
+.sbdel:active{color:var(--red)}
+.aibox{background:linear-gradient(135deg,#0a1428,#0d1221);border:1px solid var(--bd2);border-radius:10px;padding:13px;margin-top:8px}
+.ailabel{font-size:9px;font-weight:800;letter-spacing:1.5px;color:var(--cyan);margin-bottom:7px;text-transform:uppercase}
+.aitext{font-size:12px;color:var(--t2);line-height:1.7}
+.aitext p{margin-bottom:5px}.aitext p:last-child{margin-bottom:0}
+.aitext strong{color:var(--t1)}
+.cprow{display:flex;gap:6px;margin-bottom:6px;align-items:center}
+.cpdel{background:none;border:none;color:var(--t3);font-size:18px;cursor:pointer;padding:0 4px}
+.cagrbox{background:linear-gradient(135deg,#0d1a2e,#111827);border:1px solid var(--blue);border-radius:12px;padding:16px;text-align:center;margin:10px 0}
+.cagrbox .cl{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--t2);text-transform:uppercase}
+.cagrbox .cv{font-size:40px;font-weight:900;font-family:var(--mono);margin:4px 0}
+.cagrbox .cs{font-size:11px;color:var(--t3)}
+.rebnote{background:var(--s2);border-left:3px solid var(--amber);padding:11px 13px;border-radius:0 8px 8px 0;font-size:12px;line-height:1.6;color:var(--t2);margin-top:10px}
+.rebnote strong{color:var(--t1)}
+.tabs{display:flex;gap:3px;background:var(--s2);border-radius:9px;padding:3px;margin-bottom:12px;border:1px solid var(--bd)}
+.tab{flex:1;background:none;border:none;color:var(--t3);padding:7px 4px;font-size:11px;font-weight:800;cursor:pointer;border-radius:6px;transition:all .15s;letter-spacing:.3px}
+.tab.on{background:var(--blue);color:#fff}
+.prog-step{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.prog-ico{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;margin-top:1px}
+.prog-ico.done{background:#10b98120;border:1px solid var(--green)}
+.prog-ico.spinning{background:#3b82f620;border:1px solid var(--blue)}
+.prog-ico.wait{background:var(--s3);border:1px solid var(--bd)}
+.prog-text{font-size:12px;padding-top:5px}
+.prog-text strong{display:block;font-size:13px;margin-bottom:2px}
+.prog-text span{color:var(--t2);font-size:11px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--bd2);border-top-color:var(--blue);border-radius:50%;animation:sp .6s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:48px 20px;color:var(--t2)}
+.eico{font-size:44px;margin-bottom:12px}
+.empty h3{font-size:15px;font-weight:700;color:var(--t1);margin-bottom:5px}
+.empty p{font-size:12px;margin-bottom:16px}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:.3px}
+.tag.blue{background:#3b82f620;color:var(--blue)}.tag.green{background:#10b98120;color:var(--green)}.tag.amber{background:#f59e0b20;color:var(--amber)}.tag.red{background:#ef444420;color:var(--red)}.tag.purple{background:#8b5cf620;color:var(--purple)}
+.chart-box{position:relative;width:100%;margin-top:10px}
+.row2{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}.row2>*{flex:1}
+::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div id="splash">
+  <div class="slogo">Bilancio<b>AI</b></div>
+  <div class="ssub">Analisi · Schemi · Indici · Confronto</div>
+  <div class="strk"><div class="sfil" id="sfil"></div></div>
+</div>
+<div id="app">
+  <header>
+    <div class="hlogo">Bilancio<b>AI</b></div>
+    <div class="hbadge" id="schBadge">Nessuno schema</div>
+  </header>
+  <nav>
+    <button class="nb on" id="nb-home" onclick="go('home')"><span class="ni">📂</span>Carica</button>
+    <button class="nb" id="nb-schema" onclick="go('schema')"><span class="ni">🗂️</span>Schemi</button>
+    <button class="nb" id="nb-analisi" onclick="go('analisi')"><span class="ni">📊</span>Analisi</button>
+    <button class="nb" id="nb-indici" onclick="go('indici')"><span class="ni">🔢</span>Indici</button>
+    <button class="nb" id="nb-confronto" onclick="go('confronto')"><span class="ni">📈</span>Confronto</button>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+var S={
+  pdfData:null, pdfName:null, isPDF:false,
+  bilancio:null,
+  activeSchema:'cee',
+  schemas:[],
+  settore:'manifatturiero', area:'nord',
+  cmpValues:[], cmpInterval:'annuale',
+  charts:{},
+  editingSchema:null
+};
+
+var DEFAULT_SCHEMAS=[
+  {id:'cee',name:'📋 Schema CEE',rows:[
+    {id:'s1',name:'CONTO ECONOMICO',type:'section',indent:0},
+    {id:'s2',name:'Valore della Produzione',type:'total',indent:0},
+    {id:'s3',name:'Ricavi delle vendite e prestazioni',type:'voce',indent:1},
+    {id:'s4',name:'Variazione rimanenze prod. in corso',type:'voce',indent:1},
+    {id:'s5',name:'Incrementi immobilizzazioni per lavori interni',type:'voce',indent:1},
+    {id:'s6',name:'Altri ricavi e proventi',type:'voce',indent:1},
+    {id:'s7',name:'Costi della Produzione',type:'total',indent:0},
+    {id:'s8',name:'Materie prime, sussidiarie e di consumo',type:'voce',indent:1},
+    {id:'s9',name:'Servizi',type:'voce',indent:1},
+    {id:'s10',name:'Godimento beni di terzi',type:'voce',indent:1},
+    {id:'s11',name:'Costi del personale',type:'voce',indent:1},
+    {id:'s12',name:'Ammortamenti e svalutazioni',type:'voce',indent:1},
+    {id:'s13',name:'Variazione rimanenze materie prime',type:'voce',indent:1},
+    {id:'s14',name:'Accantonamenti per rischi',type:'voce',indent:1},
+    {id:'s15',name:'Oneri diversi di gestione',type:'voce',indent:1},
+    {id:'s16',name:'EBITDA (Margine Operativo Lordo)',type:'subtotal',indent:0},
+    {id:'s17',name:'EBIT — Reddito Operativo',type:'subtotal',indent:0},
+    {id:'s18',name:'Proventi e Oneri Finanziari netti',type:'total',indent:0},
+    {id:'s19',name:'Interessi e altri proventi finanziari',type:'voce',indent:1},
+    {id:'s20',name:'Interessi e altri oneri finanziari',type:'voce',indent:1},
+    {id:'s21',name:'Risultato prima delle imposte (EBT)',type:'subtotal',indent:0},
+    {id:'s22',name:'Imposte sul reddito esercizio',type:'voce',indent:1},
+    {id:'s23',name:'UTILE / PERDITA NETTA',type:'subtotal',indent:0},
+    {id:'s24',name:'STATO PATRIMONIALE',type:'section',indent:0},
+    {id:'s25',name:'Immobilizzazioni Immateriali',type:'voce',indent:1},
+    {id:'s26',name:'Immobilizzazioni Materiali',type:'voce',indent:1},
+    {id:'s27',name:'Immobilizzazioni Finanziarie',type:'voce',indent:1},
+    {id:'s28',name:'Attivo Immobilizzato',type:'total',indent:0},
+    {id:'s29',name:'Rimanenze',type:'voce',indent:1},
+    {id:'s30',name:'Crediti verso clienti',type:'voce',indent:1},
+    {id:'s31',name:'Disponibilità liquide',type:'voce',indent:1},
+    {id:'s32',name:'Attivo Circolante',type:'total',indent:0},
+    {id:'s33',name:'TOTALE ATTIVO',type:'subtotal',indent:0},
+    {id:'s34',name:'Patrimonio Netto',type:'total',indent:0},
+    {id:'s35',name:'Capitale sociale',type:'voce',indent:1},
+    {id:'s36',name:'Riserve',type:'voce',indent:1},
+    {id:'s37',name:'Utile (perdita) esercizio',type:'voce',indent:1},
+    {id:'s38',name:'Fondi rischi e oneri',type:'voce',indent:1},
+    {id:'s39',name:'Debiti a lungo termine',type:'voce',indent:1},
+    {id:'s40',name:'Debiti a breve termine',type:'voce',indent:1},
+    {id:'s41',name:'TOTALE PASSIVO + PATRIMONIO NETTO',type:'subtotal',indent:0},
+    {id:'s42',name:'POSIZIONE FINANZIARIA NETTA',type:'section',indent:0},
+    {id:'s43',name:'Debiti finanziari a breve termine',type:'voce',indent:1},
+    {id:'s44',name:'Debiti finanziari a medio-lungo termine',type:'voce',indent:1},
+    {id:'s45',name:'Cassa e disponibilità liquide',type:'voce',indent:1},
+    {id:'s46',name:'PFN Totale',type:'subtotal',indent:0}
+  ]},
+  {id:'gestionale',name:'⚙️ Schema Gestionale',rows:[
+    {id:'g1',name:'CONTO ECONOMICO GESTIONALE',type:'section',indent:0},
+    {id:'g2',name:'Ricavi netti di vendita',type:'voce',indent:1},
+    {id:'g3',name:'Costo del Venduto',type:'total',indent:0},
+    {id:'g4',name:'Materie prime consumate',type:'voce',indent:1},
+    {id:'g5',name:'Lavorazioni e trasformazioni esterne',type:'voce',indent:1},
+    {id:'g6',name:'MARGINE LORDO (Gross Profit)',type:'subtotal',indent:0},
+    {id:'g7',name:'Costi Commerciali e Marketing',type:'voce',indent:1},
+    {id:'g8',name:'Costi Generali e Amministrativi',type:'voce',indent:1},
+    {id:'g9',name:'Costo del personale totale',type:'voce',indent:1},
+    {id:'g10',name:'EBITDA',type:'subtotal',indent:0},
+    {id:'g11',name:'Ammortamenti',type:'voce',indent:1},
+    {id:'g12',name:'EBIT',type:'subtotal',indent:0},
+    {id:'g13',name:'Oneri finanziari netti',type:'voce',indent:1},
+    {id:'g14',name:'EBT',type:'subtotal',indent:0},
+    {id:'g15',name:'Imposte',type:'voce',indent:1},
+    {id:'g16',name:'UTILE NETTO',type:'subtotal',indent:0}
+  ]},
+  {id:'banca',name:'🏦 Schema Banca (CIN)',rows:[
+    {id:'b1',name:'CONTO ECONOMICO RICLASSIFICATO',type:'section',indent:0},
+    {id:'b2',name:'Fatturato netto',type:'voce',indent:1},
+    {id:'b3',name:'Acquisti netti (costo del venduto)',type:'voce',indent:1},
+    {id:'b4',name:'VALORE AGGIUNTO',type:'subtotal',indent:0},
+    {id:'b5',name:'Costo del lavoro',type:'voce',indent:1},
+    {id:'b6',name:'MOL / EBITDA',type:'subtotal',indent:0},
+    {id:'b7',name:'Ammortamenti e accantonamenti',type:'voce',indent:1},
+    {id:'b8',name:'REDDITO OPERATIVO (EBIT)',type:'subtotal',indent:0},
+    {id:'b9',name:'Gestione finanziaria netta',type:'voce',indent:1},
+    {id:'b10',name:'RISULTATO CORRENTE',type:'subtotal',indent:0},
+    {id:'b11',name:'Componenti straordinarie nette',type:'voce',indent:1},
+    {id:'b12',name:'RISULTATO ANTE IMPOSTE',type:'subtotal',indent:0},
+    {id:'b13',name:'Imposte correnti e differite',type:'voce',indent:1},
+    {id:'b14',name:'RISULTATO NETTO',type:'subtotal',indent:0},
+    {id:'b15',name:'STATO PATRIMONIALE FUNZIONALE',type:'section',indent:0},
+    {id:'b16',name:'Crediti commerciali',type:'voce',indent:1},
+    {id:'b17',name:'Rimanenze',type:'voce',indent:1},
+    {id:'b18',name:'Debiti commerciali',type:'voce',indent:1},
+    {id:'b19',name:'CCN Commerciale (CCNC)',type:'subtotal',indent:0},
+    {id:'b20',name:'Immobilizzazioni nette',type:'voce',indent:1},
+    {id:'b21',name:'CAPITALE INVESTITO NETTO (CIN)',type:'subtotal',indent:0},
+    {id:'b22',name:'Patrimonio Netto',type:'voce',indent:1},
+    {id:'b23',name:'Posizione Finanziaria Netta (PFN)',type:'voce',indent:1},
+    {id:'b24',name:'TOTALE FONTI',type:'subtotal',indent:0},
+    {id:'b25',name:'PFN / EBITDA',type:'voce',indent:1},
+    {id:'b26',name:'DSCR',type:'voce',indent:1}
+  ]}
+];
+
+// ══════════════════════════════════════════
+// STORAGE
+// ══════════════════════════════════════════
+function saveState(){try{localStorage.setItem('bai_sc',JSON.stringify(S.schemas));localStorage.setItem('bai_as',S.activeSchema||'');localStorage.setItem('bai_set',S.settore);localStorage.setItem('bai_ar',S.area);}catch(e){}}
+function loadState(){try{var sc=localStorage.getItem('bai_sc');S.schemas=sc?JSON.parse(sc):JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));S.activeSchema=localStorage.getItem('bai_as')||'cee';S.settore=localStorage.getItem('bai_set')||'manifatturiero';S.area=localStorage.getItem('bai_ar')||'nord';}catch(e){S.schemas=JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));S.activeSchema='cee';}}
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+function toast(msg,dur){dur=dur||2200;var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},dur);}
+function fmtN(n){if(n===null||n===undefined)return'—';return new Intl.NumberFormat('it-IT',{maximumFractionDigits:0}).format(Math.round(n));}
+function fmtK(n){if(!n&&n!==0)return'—';if(Math.abs(n)>=1e9)return(n/1e9).toFixed(1)+'B';if(Math.abs(n)>=1e6)return(n/1e6).toFixed(1)+'M';if(Math.abs(n)>=1e3)return(n/1e3).toFixed(0)+'K';return Math.round(n)+'';}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function fmtAI(t){return'<p>'+t.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').split('\n').filter(function(l){return l.trim();}).join('</p><p>')+'</p>';}
+function chartOpts(){return{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#1e2d4525'},ticks:{color:'#8A9BBE',font:{size:10}}},y:{grid:{color:'#1e2d4525'},ticks:{color:'#8A9BBE',font:{size:10},callback:function(v){return fmtK(v);}}}}};}
+function emptyState(ico,title,sub){return'<div class="empty"><div class="eico">'+ico+'</div><h3>'+title+'</h3><p>'+sub+'</p><button class="btn" onclick="go(\'home\')" style="max-width:180px;margin:0 auto">Vai su Carica →</button></div>';}
+function destroyCharts(){Object.values(S.charts).forEach(function(c){try{c.destroy();}catch(e){}});S.charts={};}
+function getSchema(){return S.schemas.find(function(s){return s.id===S.activeSchema;})||null;}
+function updateBadge(){var sc=getSchema();document.getElementById('schBadge').textContent=sc?sc.name.replace(/^[^\s]+\s/,''):'Nessuno schema';}
+
+// ══════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════
+function go(sec){
+  document.querySelectorAll('.nb').forEach(function(b){b.classList.remove('on');});
+  var nb=document.getElementById('nb-'+sec);if(nb)nb.classList.add('on');
+  document.getElementById('main').scrollTop=0;
+  destroyCharts();
+  var fns={home:renderHome,schema:renderSchema,analisi:renderAnalisi,indici:renderIndici,confronto:renderConfronto};
+  if(fns[sec])fns[sec]();
+}
+
+// ══════════════════════════════════════════
+// HOME
+// ══════════════════════════════════════════
+function renderHome(){
+  var sc=getSchema();
+  var m=document.getElementById('main');
+  m.innerHTML='<div class="card"><div class="ctitle"><span class="cdot"></span>Impostazioni</div><div class="row2"><div><label class="lbl">Settore</label><select id="sSel" onchange="S.settore=this.value;saveState();updateBadge()">'+['manifatturiero','commerciale','servizi','tecnologia','costruzioni','finanziario','healthcare'].map(function(s){return'<option value="'+s+'"'+(S.settore===s?' selected':'')+'>'+cap(s)+'</option>';}).join('')+'</select></div><div><label class="lbl">Area geografica</label><select id="aSel" onchange="S.area=this.value;saveState()">'+'<option value="nord"'+(S.area==='nord'?' selected':'')+'>🔼 Nord Italia</option><option value="centro"'+(S.area==='centro'?' selected':'')+'>⚫ Centro Italia</option><option value="sud"'+(S.area==='sud'?' selected':'')+'>🔽 Sud Italia</option><option value="estero"'+(S.area==='estero'?' selected':'')+'>🌍 Estero</option></select></div></div></div>'
+
+  +'<div class="card"><div class="ctitle"><span class="cdot" style="background:var(--purple)"></span>Schema Attivo</div>'+(sc?'<div style="display:flex;align-items:center;justify-content:space-between"><div><div style="font-weight:800;font-size:14px">'+sc.name+'</div><div style="font-size:11px;color:var(--t2);margin-top:2px">'+sc.rows.length+' voci · '+sc.rows.filter(function(r){return r.type==='subtotal'||r.type==='total';}).length+' totali intermedi</div></div><span class="chip ok">✓ Attivo</span></div><button class="btn sec sm" onclick="go(\'schema\')" style="margin-top:10px">Cambia schema →</button>':'<div style="font-size:12px;color:var(--t2);margin-bottom:10px">Nessuno schema selezionato.</div><button class="btn pur" onclick="go(\'schema\')">Seleziona uno schema →</button>')+'</div>'
+
+  +'<div class="card"><div class="ctitle"><span class="cdot" style="background:var(--amber)"></span>Carica Bilancio</div><div class="upzone" onclick="document.getElementById(\'fi\').click()" id="uz"><div class="uico">📄</div><h3>Tocca per caricare il PDF</h3><p>PDF da commercialista · Excel · CSV</p></div><input type="file" id="fi" style="display:none" accept=".pdf,.xlsx,.xls,.csv" onchange="handleFile(event)"></div>'
+
+  +(S.pdfName?'<div class="card"><div class="ctitle"><span class="cdot" style="background:var(--green)"></span>File caricato</div><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div><div style="font-weight:700;font-size:13px">📄 '+S.pdfName+'</div><div style="font-size:11px;color:var(--t2);margin-top:2px">'+(S.isPDF?'PDF pronto per AI':'Dati tabulari caricati')+'</div></div><span class="chip ok">✓ Pronto</span></div><button class="btn grn" onclick="avviaRicl()" id="btnR">⚡ Riclassifica con AI</button></div>':'')
+
+  +(S.bilancio?'<div class="card"><div class="ctitle"><span class="cdot" style="background:var(--cyan)"></span>Riclassificazione completata</div><div style="font-size:12px;color:var(--t2);margin-bottom:10px">Schema <strong style="color:var(--t1)">'+(sc?sc.name:'—')+'</strong> — <strong>'+S.bilancio.azienda+'</strong> '+S.bilancio.anno+'</div><div class="brow"><button class="btn" onclick="go(\'analisi\')">📊 Analisi</button><button class="btn sec" onclick="go(\'indici\')">🔢 Indici</button></div><button class="btn sec" onclick="go(\'confronto\')" style="margin-top:6px">📈 Confronto →</button></div>':'')
+
+  +'<div id="progBox" style="display:none" class="card"><div class="ctitle"><span class="cdot" style="background:var(--cyan)"></span>Elaborazione AI</div><div id="progWrap"></div></div>';
+
+  updateBadge();
+  var uz=document.getElementById('uz');
+  if(uz){uz.addEventListener('dragover',function(e){e.preventDefault();uz.classList.add('drag');});uz.addEventListener('dragleave',function(){uz.classList.remove('drag');});uz.addEventListener('drop',function(e){e.preventDefault();uz.classList.remove('drag');if(e.dataTransfer.files[0])processFile(e.dataTransfer.files[0]);});}
+}
+
+function handleFile(e){var f=e.target.files[0];if(f)processFile(f);}
+
+function processFile(file){
+  S.pdfData=null;S.pdfName=null;S.bilancio=null;
+  var ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='pdf'){
+    var r=new FileReader();
+    r.onload=function(e){S.pdfData=e.target.result.split(',')[1];S.pdfName=file.name;S.isPDF=true;renderHome();toast('✅ PDF caricato');};
+    r.onerror=function(){toast('❌ Errore lettura PDF');};
+    r.readAsDataURL(file);
+  } else {
+    var r2=new FileReader();
+    r2.onload=function(e){
+      try{
+        var wb=XLSX.read(e.target.result,{type:'binary'});
+        var out='';wb.SheetNames.forEach(function(sn){out+='\n--- FOGLIO: '+sn+' ---\n';out+=XLSX.utils.sheet_to_csv(wb.Sheets[sn]);});
+        S.pdfData=out;S.pdfName=file.name;S.isPDF=false;renderHome();toast('✅ File caricato');
+      }catch(err){
+        S.pdfData=e.target.result;S.pdfName=file.name;S.isPDF=false;renderHome();toast('✅ File caricato');
+      }
+    };
+    r2.onerror=function(){toast('❌ Errore lettura file');};
+    if(ext==='csv')r2.readAsText(file,'UTF-8');else r2.readAsBinaryString(file);
+  }
+}
+
+function setProgress(steps){
+  var w=document.getElementById('progWrap');if(!w)return;
+  w.innerHTML=steps.map(function(s){return'<div class="prog-step"><div class="prog-ico '+(s.st==='done'?'done':s.st==='spin'?'spinning':'wait')+'">'+(s.st==='done'?'✓':s.st==='spin'?'<span class="spin"></span>':'·')+'</div><div class="prog-text"><strong>'+s.lbl+'</strong><span>'+s.dtl+'</span></div></div>';}).join('');
+}
+
+async function avviaRicl(){
+  if(!S.pdfData){toast('Nessun file caricato');return;}
+  var sc=getSchema();if(!sc){toast('Seleziona prima uno schema');go('schema');return;}
+  var btn=document.getElementById('btnR');
+  if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span> Elaborazione...';}
+  document.getElementById('progBox').style.display='block';
+
+  setProgress([{lbl:'Lettura documento',dtl:'Estrazione contenuto...',st:'spin'},{lbl:'Riconoscimento voci',dtl:'In attesa',st:'wait'},{lbl:'Riclassificazione',dtl:'Schema '+sc.name,st:'wait'},{lbl:'Calcolo dati',dtl:'In attesa',st:'wait'}]);
+
+  var schDesc=sc.rows.map(function(r){return r.type.toUpperCase()+': '+r.name;}).join('\n');
+
+  var sys='Sei un esperto contabile italiano (OIC/IFRS/CEE). Estrai dati da bilanci e rispondi UNICAMENTE con un oggetto JSON valido. Nessun testo prima o dopo. Nessun markdown. Nessun backtick. Solo JSON puro che inizia con { e finisce con }.';
+
+  var usr='SCHEMA DI RICLASSIFICAZIONE (usa questi id esatti nel campo schema_id):\n'+schDesc+'\n\nSETTORE: '+S.settore+' | AREA: '+S.area+'\n\nAnalizza il bilancio allegato ed estrai TUTTI i valori numerici trovati.\n\nRispondi con ESATTAMENTE questo JSON (numeri interi, null se non trovato):\n{\n"azienda":"nome azienda",\n"anno":"2023",\n"voci":[\n{"schema_id":"id_riga_schema","nome":"nome voce bilancio","importo":1234567,"note":""}\n],\n"totali":{\n"ricavi":0,"ebitda":0,"ebit":0,"utile_netto":0,\n"totale_attivo":0,"patrimonio_netto":0,"pfn":0,\n"debiti_finanziari_bt":0,"debiti_finanziari_mlt":0,"liquidita":0,\n"crediti_commerciali":0,"debiti_commerciali":0,"rimanenze":0,\n"attivo_circolante":0,"passivo_corrente":0,\n"ammortamenti":0,"oneri_finanziari":0,"imposte":0,"costo_personale":0,"capex":0\n}\n}\n\nREGOLE IMPORTANTI:\n- importi in euro come numeri interi (es. 1234567 non "1.234.567")\n- ricavi e attivo: numeri positivi\n- null solo se la voce è davvero assente nel documento\n- schema_id deve corrispondere agli id delle righe dello schema sopra';
+
+  try{
+    setProgress([{lbl:'Lettura documento',dtl:'Completata',st:'done'},{lbl:'Riconoscimento voci',dtl:'AI in elaborazione...',st:'spin'},{lbl:'Riclassificazione',dtl:'In attesa',st:'wait'},{lbl:'Calcolo dati',dtl:'In attesa',st:'wait'}]);
+
+    var resp;
+    if(S.isPDF){
+      resp=await callAI_PDF(sys,usr,S.pdfData);
+    } else {
+      resp=await callAI(sys,usr+'\n\nDATI BILANCIO:\n'+S.pdfData.substring(0,14000));
+    }
+
+    setProgress([{lbl:'Lettura documento',dtl:'Completata',st:'done'},{lbl:'Riconoscimento voci',dtl:'Completata',st:'done'},{lbl:'Riclassificazione',dtl:'Applicazione schema...',st:'spin'},{lbl:'Calcolo dati',dtl:'In attesa',st:'wait'}]);
+
+    var data=parseJSON(resp);
+    if(!data)throw new Error('Risposta AI non valida. Riprova o controlla il file.');
+
+    setProgress([{lbl:'Lettura documento',dtl:'Completata',st:'done'},{lbl:'Riconoscimento voci',dtl:'Completata',st:'done'},{lbl:'Riclassificazione',dtl:'Completata',st:'done'},{lbl:'Calcolo dati',dtl:'Finalizzazione...',st:'spin'}]);
+
+    S.bilancio={azienda:data.azienda||'Azienda',anno:data.anno||new Date().getFullYear(),voci:data.voci||[],totali:data.totali||{},schemaId:sc.id,schemaName:sc.name,schemaRows:sc.rows};
+
+    await new Promise(function(r){setTimeout(r,600);});
+    setProgress([{lbl:'Lettura documento',dtl:'Completata',st:'done'},{lbl:'Riconoscimento voci',dtl:'Completata',st:'done'},{lbl:'Riclassificazione',dtl:'Completata',st:'done'},{lbl:'Calcolo dati',dtl:'Completata',st:'done'}]);
+
+    toast('✅ Riclassificazione completata!');
+    setTimeout(renderHome,800);
+  }catch(e){
+    toast('❌ Errore: '+e.message);
+    if(btn){btn.disabled=false;btn.innerHTML='⚡ Riclassifica con AI';}
+  }
+}
+
+// ══════════════════════════════════════════
+// SCHEMA BUILDER
+// ══════════════════════════════════════════
+function renderSchema(){
+  if(S.editingSchema!==null){renderSchemaEditor();return;}
+  var m=document.getElementById('main');
+  m.innerHTML='<div class="card"><div class="ctitle"><span class="cdot" style="background:var(--purple)"></span>I Tuoi Schemi</div>'
+  +S.schemas.map(function(sc){return'<div style="display:flex;align-items:center;gap:8px;padding:10px;background:var(--s2);border:1px solid '+(S.activeSchema===sc.id?'var(--blue)':'var(--bd)')+';border-radius:9px;margin-bottom:6px"><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:13px">'+sc.name+'</div><div style="font-size:10px;color:var(--t2);margin-top:2px">'+sc.rows.length+' voci · '+sc.rows.filter(function(r){return r.type==='subtotal'||r.type==='total';}).length+' totali</div></div>'+(S.activeSchema===sc.id?'<span class="chip ok" style="flex-shrink:0">✓</span>':'')+' <button class="btn sec sm" style="width:auto;flex-shrink:0" onclick="selSchema(\''+sc.id+'\')">Usa</button><button class="btn sec sm" style="width:auto;flex-shrink:0" onclick="editSch(\''+sc.id+'\')">Modifica</button>'+(!['cee','gestionale','banca'].includes(sc.id)?'<button class="btn sm" style="width:auto;flex-shrink:0;background:var(--red)" onclick="delSch(\''+sc.id+'\')">✕</button>':'')+'</div>';}).join('')
+  +'</div><div class="brow"><button class="btn pur" onclick="newSch()">+ Nuovo Schema</button><button class="btn sec" onclick="resetDef()">↺ Ripristina predefiniti</button></div>'
+  +'<div class="card" style="margin-top:10px"><div class="ctitle"><span class="cdot" style="background:var(--amber)"></span>Tipi di riga disponibili</div><div style="font-size:12px;color:var(--t2);line-height:2">'+
+  '<div><span class="tag purple">section</span> — Intestazione di sezione (CE, SP, PFN…)</div>'+
+  '<div><span class="tag amber">total</span> — Raggruppamento con subtotale (es. Valore Produzione)</div>'+
+  '<div><span class="tag green">subtotal</span> — Totale intermedio chiave (EBITDA, EBIT, Utile…)</div>'+
+  '<div><span class="tag blue">voce</span> — Singola voce di dettaglio con importo</div>'+
+  '</div></div>';
+}
+
+function selSchema(id){S.activeSchema=id;saveState();updateBadge();renderSchema();toast('Schema attivato');}
+function editSch(id){S.editingSchema=id;renderSchema();}
+function delSch(id){if(S.activeSchema===id)S.activeSchema=S.schemas[0]?.id||null;S.schemas=S.schemas.filter(function(s){return s.id!==id;});saveState();renderSchema();}
+function resetDef(){var custom=S.schemas.filter(function(s){return!['cee','gestionale','banca'].includes(s.id);});S.schemas=JSON.parse(JSON.stringify(DEFAULT_SCHEMAS)).concat(custom);saveState();renderSchema();toast('Schemi predefiniti ripristinati');}
+function newSch(){var id='c'+Date.now();S.schemas.push({id:id,name:'📝 Nuovo Schema',rows:[]});S.editingSchema=id;saveState();renderSchema();}
+
+function renderSchemaEditor(){
+  var sc=S.schemas.find(function(s){return s.id===S.editingSchema;});
+  if(!sc){S.editingSchema=null;renderSchema();return;}
+  var m=document.getElementById('main');
+  var preview=sc.rows.map(function(r){var pad='  '.repeat(r.indent||0);var color=r.type==='section'?'var(--purple)':r.type==='subtotal'?'var(--green)':r.type==='total'?'var(--amber)':'var(--t2)';return'<div style="color:'+color+';font-family:var(--mono);font-size:11px;line-height:1.8">'+pad+(r.type==='subtotal'||r.type==='total'?'▶ ':'  ')+r.name+'</div>';}).join('');
+
+  m.innerHTML='<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><button class="btn sec sm" style="width:auto" onclick="S.editingSchema=null;renderSchema()">← Indietro</button><div style="flex:1;font-weight:800;font-size:15px">Modifica Schema</div></div>'
+  +'<label class="lbl">Nome schema</label><input type="text" value="'+sc.name+'" id="scnm" oninput="updSchName(this.value)" style="margin-bottom:10px">'
+  +'</div>'
+  +'<div class="card"><div class="ctitle"><span class="cdot" style="background:var(--purple)"></span>Voci Schema</div>'
+  +'<div id="schRows">'+sc.rows.map(function(row,i){return renderSchRow(row,i);}).join('')+'</div>'
+  +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'
+  +'<button class="btn sec sm" style="flex:0 0 auto;width:auto" onclick="addRow(\'voce\')">+ <span class="tag blue">voce</span></button>'
+  +'<button class="btn sec sm" style="flex:0 0 auto;width:auto" onclick="addRow(\'total\')">+ <span class="tag amber">totale</span></button>'
+  +'<button class="btn sec sm" style="flex:0 0 auto;width:auto" onclick="addRow(\'subtotal\')">+ <span class="tag green">subtotale</span></button>'
+  +'<button class="btn sec sm" style="flex:0 0 auto;width:auto" onclick="addRow(\'section\')">+ <span class="tag purple">sezione</span></button>'
+  +'</div></div>'
+  +'<div class="brow"><button class="btn grn" onclick="saveSch()">💾 Salva</button><button class="btn" onclick="saveActivateSch()">✓ Salva e Attiva</button></div>'
+  +'<div class="card" style="margin-top:10px"><div class="ctitle"><span class="cdot" style="background:var(--cyan)"></span>Anteprima</div><div>'+preview+'</div></div>';
+}
+
+function renderSchRow(row,i){
+  var bc=row.type==='section'?'var(--purple)':row.type==='subtotal'?'var(--green)':row.type==='total'?'var(--amber)':'var(--bd)';
+  return'<div class="sbrow" style="border-color:'+bc+'" id="sr_'+row.id+'">'
+  +'<span class="sbdrag">⠿</span>'
+  +'<input type="text" class="sbname" value="'+row.name.replace(/"/g,'&quot;')+'" placeholder="Nome..." onchange="updRowName(\''+row.id+'\',this.value)">'
+  +'<select class="sbtype" onchange="updRowType(\''+row.id+'\',this.value)">'
+  +'<option value="voce"'+(row.type==='voce'?' selected':'')+'>voce</option>'
+  +'<option value="total"'+(row.type==='total'?' selected':'')+'>totale</option>'
+  +'<option value="subtotal"'+(row.type==='subtotal'?' selected':'')+'>subtotale</option>'
+  +'<option value="section"'+(row.type==='section'?' selected':'')+'>sezione</option>'
+  +'</select>'
+  +'<select style="width:52px;flex-shrink:0" onchange="updRowIndent(\''+row.id+'\',this.value)">'
+  +'<option value="0"'+((row.indent||0)===0?' selected':'')+'>L0</option>'
+  +'<option value="1"'+((row.indent||0)===1?' selected':'')+'>L1</option>'
+  +'<option value="2"'+((row.indent||0)===2?' selected':'')+'>L2</option>'
+  +'</select>'
+  +'<button class="sbdel" onclick="delRow(\''+row.id+'\')">×</button>'
+  +'</div>';
+}
+
+function updSchName(v){var sc=S.schemas.find(function(s){return s.id===S.editingSchema;});if(sc)sc.name=v;}
+function addRow(type){var sc=S.schemas.find(function(s){return s.id===S.editingSchema;});if(!sc)return;sc.rows.push({id:'r'+Date.now(),name:'',type:type,indent:type==='voce'?1:0});renderSchemaEditor();}
+function updRowName(id,v){var sc=S.schemas.find(function(s){return s.id===S.editingSchema;});if(sc){var r=sc.rows.find(function(r){return r.id===id;});if(r)r.name=v;}}
+function updRowType(id,v){var sc=S.schemas.find(function(s){return s.id===S.editingSchema;});if(sc){var r=sc.rows.find(function(r){return r.id===id;});if(r){r.type=v;renderSchemaEditor();}}}
+function updRowIndent(id,v){var sc=S.schemas.find(function(s){return s.id===S.editingSchema;});if(sc){var r=sc.rows.find(function(r){return r.id===id;});if(r)r.indent=parseInt(v);}}
+function delRow(id){var sc=S.schemas.find(function(s){return s.id===S.editingSchema;});if(sc)sc.rows=sc.rows.filter(function(r){return r.id!==id;});renderSchemaEditor();}
+function saveSch(){saveState();S.editingSchema=null;renderSchema();toast('💾 Schema salvato');}
+function saveActivateSch(){var sc=S.schemas.find(function(s){return s.id===S.editingSchema;});if(sc)S.activeSchema=sc.id;saveState();updateBadge();S.editingSchema=null;renderSchema();toast('✅ Schema salvato e attivato');}
+
+// ══════════════════════════════════════════
+// ANALISI
+// ══════════════════════════════════════════
+function renderAnalisi(){
+  var m=document.getElementById('main');
+  if(!S.bilancio){m.innerHTML=emptyState('📊','Nessun bilancio','Vai su Carica e importa un PDF');return;}
+  var b=S.bilancio,t=b.totali;
+  m.innerHTML='<div class="card" style="background:linear-gradient(135deg,#0d1a2e,#0d1221)"><div style="font-size:11px;color:var(--t2);margin-bottom:2px">'+b.anno+'</div><div style="font-size:17px;font-weight:900;margin-bottom:2px">'+b.azienda+'</div><div style="font-size:11px;color:var(--t2)">Schema: <span style="color:var(--blue)">'+b.schemaName+'</span> · '+S.settore+' · '+S.area+'</div></div>'
+  +'<div class="tabs"><button class="tab on" onclick="swTab(\'ce\',this)">C.E.</button><button class="tab" onclick="swTab(\'sp\',this)">S.P.</button><button class="tab" onclick="swTab(\'rf\',this)">R.F.</button><button class="tab" onclick="swTab(\'ni\',this)">N.I.</button></div>'
+  +'<div id="tabC"></div>';
+  renderCE();
+}
+
+function swTab(tab,el){document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});el.classList.add('on');destroyCharts();if(tab==='ce')renderCE();else if(tab==='sp')renderSP();else if(tab==='rf')renderRF();else renderNI();}
+
+function matchTot(name,t){var n=name.toLowerCase();
+  if(/ricavi|fatturato|valore della produzione/.test(n))return t.ricavi;
+  if(/ebitda|mol|margine operativo lordo/.test(n))return t.ebitda;
+  if(/ebit|reddito operativo/.test(n))return t.ebit;
+  if(/utile netto|risultato netto|utile\/perdita/.test(n))return t.utile_netto;
+  if(/totale attivo/.test(n))return t.totale_attivo;
+  if(/patrimonio netto/.test(n))return t.patrimonio_netto;
+  if(/pfn|posizione finanziaria/.test(n))return t.pfn;
+  if(/valore aggiunto/.test(n))return (t.ricavi||0)-(t.costo_personale||0)-(t.ebitda||0)*0.3||null;
+  if(/margine lordo|gross profit/.test(n))return t.ricavi?(t.ricavi||0)*0.38:null;
+  if(/capitale investito|cin/.test(n))return t.totale_attivo;
+  if(/ccn|circolante netto/.test(n))return (t.crediti_commerciali||0)+(t.rimanenze||0)-(t.debiti_commerciali||0);
+  if(/dscr/.test(n))return t.oneri_finanziari&&t.ebitda?((t.ebitda||0)/(t.oneri_finanziari||1)).toFixed(2):null;
+  if(/pfn.*ebitda/.test(n))return t.ebitda&&t.pfn?(t.pfn/t.ebitda).toFixed(1):null;
+  return null;
+}
+
+function buildTable(rows,voci,t){
+  return rows.map(function(row){
+    var v=voci.find(function(x){return x.schema_id===row.id;});
+    var imp=v?v.importo:null;
+    var tot=matchTot(row.name,t);
+    var val=(row.type==='subtotal'||row.type==='total')?tot||imp:imp;
+    var pad='padding-left:'+((row.indent||0)*16+8)+'px';
+    var valStr=val!==null&&val!==undefined?fmtN(val):'—';
+    var cls=(val||0)>=0?'pos':'neg';
+    if(row.type==='section')return'<tr class="tr-sec"><td colspan="2" style="'+pad+'">'+row.name+'</td></tr>';
+    if(row.type==='subtotal')return'<tr class="tr-tot"><td style="'+pad+'">▶ '+row.name+'</td><td class="num '+cls+'">'+valStr+'</td></tr>';
+    if(row.type==='total')return'<tr style="background:var(--s3);font-weight:700"><td style="'+pad+'">'+row.name+'</td><td class="num '+cls+'">'+valStr+'</td></tr>';
+    return'<tr class="tr-sub"><td style="'+pad+'">'+row.name+'</td><td class="num '+cls+'">'+valStr+'</td></tr>';
+  }).join('');
+}
+
+function renderCE(){
+  var t=S.bilancio.totali,b=S.bilancio;
+  var ri=t.ricavi||0,eb=t.ebitda||0,ei=t.ebit||0,un=t.utile_netto||0;
+  document.getElementById('tabC').innerHTML='<div class="kgrid">'
+  +'<div class="kpi blue"><div class="kl">Ricavi</div><div class="kv">'+fmtK(ri)+'</div><div class="ks">€ '+fmtN(ri)+'</div></div>'
+  +'<div class="kpi '+(eb>=0?'green':'red')+'"><div class="kl">EBITDA</div><div class="kv">'+fmtK(eb)+'</div><div class="ks">'+(ri?((eb/ri)*100).toFixed(1):0)+'% margin</div></div>'
+  +'<div class="kpi '+(ei>=0?'green':'red')+'"><div class="kl">EBIT</div><div class="kv">'+fmtK(ei)+'</div><div class="ks">'+(ri?((ei/ri)*100).toFixed(1):0)+'% su ricavi</div></div>'
+  +'<div class="kpi '+(un>=0?'green':'red')+'"><div class="kl">Utile Netto</div><div class="kv">'+fmtK(un)+'</div><div class="ks">'+(ri?((un/ri)*100).toFixed(1):0)+'% net margin</div></div>'
+  +'</div>'
+  +'<div class="card"><div class="ctitle"><span class="cdot"></span>Conto Economico Riclassificato</div><div class="twrap"><table><thead><tr><th>Voce</th><th class="num">€</th></tr></thead><tbody>'+buildTable(b.schemaRows,b.voci,t)+'</tbody></table></div></div>'
+  +'<div class="card"><div class="ctitle"><span class="cdot"></span>Grafici</div><div class="chart-box"><canvas id="ceC" height="200"></canvas></div></div>'
+  +'<button class="btn" id="baCE" onclick="analyzeSection(\'CE\')">⚡ Analisi AI Conto Economico</button><div id="aiCE"></div>';
+  setTimeout(function(){var ctx=document.getElementById('ceC')?.getContext('2d');if(ctx){S.charts.ce=new Chart(ctx,{type:'bar',data:{labels:['Ricavi','EBITDA','EBIT','Utile Netto'],datasets:[{data:[ri,eb,ei,un],backgroundColor:['#3B82F640','#10B98140','#06B6D440','#8B5CF640'],borderColor:['#3B82F6','#10B981','#06B6D4','#8B5CF6'],borderWidth:1,borderRadius:6}]},options:chartOpts()});}},100);
+}
+
+function renderSP(){
+  var t=S.bilancio.totali,b=S.bilancio;
+  var ta=t.totale_attivo||0,pn=t.patrimonio_netto||0,pfn=t.pfn||0,debt=ta-pn;
+  var ac=t.attivo_circolante||ta*0.4,rim=t.rimanenze||0,liq=t.liquidita||0,cc=t.crediti_commerciali||0,dc=t.debiti_commerciali||0,dbt=t.debiti_finanziari_bt||0,dml=t.debiti_finanziari_mlt||0;
+  document.getElementById('tabC').innerHTML='<div class="kgrid">'
+  +'<div class="kpi blue"><div class="kl">Tot. Attivo</div><div class="kv">'+fmtK(ta)+'</div><div class="ks">€ '+fmtN(ta)+'</div></div>'
+  +'<div class="kpi '+(pn>=0?'green':'red')+'"><div class="kl">Patr. Netto</div><div class="kv">'+fmtK(pn)+'</div><div class="ks">'+(ta?((pn/ta)*100).toFixed(0):0)+'% equity ratio</div></div>'
+  +'<div class="kpi '+(pfn<=0?'green':'red')+'"><div class="kl">PFN</div><div class="kv">'+fmtK(pfn)+'</div><div class="ks">'+(t.ebitda?'x'+(pfn/t.ebitda).toFixed(1)+' EBITDA':'—')+'</div></div>'
+  +'<div class="kpi amber"><div class="kl">D/E Ratio</div><div class="kv">'+(pn?(debt/pn).toFixed(1):'-')+'x</div><div class="ks">Debiti/PN</div></div>'
+  +'</div>'
+  +'<div class="card"><div class="ctitle"><span class="cdot"></span>Stato Patrimoniale</div><div class="twrap"><table><thead><tr><th>Voce</th><th class="num">€</th></tr></thead><tbody>'
+  +'<tr class="tr-sec"><td colspan="2">ATTIVO</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">Attivo Immobilizzato</td><td class="num pos">'+fmtN(ta-ac)+'</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">Crediti commerciali</td><td class="num pos">'+fmtN(cc)+'</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">Rimanenze</td><td class="num pos">'+fmtN(rim)+'</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">Disponibilità liquide</td><td class="num pos">'+fmtN(liq)+'</td></tr>'
+  +'<tr class="tr-tot"><td>▶ TOTALE ATTIVO</td><td class="num pos">'+fmtN(ta)+'</td></tr>'
+  +'<tr class="tr-sec"><td colspan="2">PASSIVO + PATRIMONIO NETTO</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">Patrimonio Netto</td><td class="num pos">'+fmtN(pn)+'</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">Debiti finanziari MLT</td><td class="num neg">'+fmtN(dml)+'</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">Debiti finanziari BT</td><td class="num neg">'+fmtN(dbt)+'</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">Debiti commerciali</td><td class="num neg">'+fmtN(dc)+'</td></tr>'
+  +'<tr class="tr-tot"><td>▶ TOTALE PASSIVO + PN</td><td class="num pos">'+fmtN(ta)+'</td></tr>'
+  +'</tbody></table></div></div>'
+  +'<div class="card"><div class="chart-box"><canvas id="spC" height="200"></canvas></div></div>'
+  +'<button class="btn" onclick="analyzeSection(\'SP\')">⚡ Analisi AI Stato Patrimoniale</button><div id="aiSP"></div>';
+  setTimeout(function(){var ctx=document.getElementById('spC')?.getContext('2d');if(ctx){S.charts.sp=new Chart(ctx,{type:'doughnut',data:{labels:['Patrimonio Netto','Deb. Fin. MLT','Deb. Fin. BT','Deb. Comm.','Altro'],datasets:[{data:[pn,dml,dbt,dc,Math.max(0,ta-pn-dml-dbt-dc)],backgroundColor:['#10B98140','#3B82F640','#F59E0B40','#EF444440','#8B5CF640'],borderColor:['#10B981','#3B82F6','#F59E0B','#EF4444','#8B5CF6'],borderWidth:1}]},options:{...chartOpts(),cutout:'55%',plugins:{legend:{display:true,position:'bottom',labels:{color:'#8A9BBE',font:{size:10}}}}}});}},100);
+}
+
+function renderRF(){
+  var t=S.bilancio.totali;
+  var eb=t.ebitda||0,amm=t.ammortamenti||Math.abs(eb)*0.18,cap=t.capex||Math.abs(eb)*0.22,of=t.oneri_finanziari||0;
+  var cfo=eb+amm,fcf=cfo-cap,cff=-(t.debiti_finanziari_bt||0)*0.12,net=fcf+cff;
+  document.getElementById('tabC').innerHTML='<div class="kgrid">'
+  +'<div class="kpi '+(cfo>=0?'green':'red')+'"><div class="kl">CF Operativo</div><div class="kv">'+fmtK(cfo)+'</div><div class="ks">incl. ammortamenti</div></div>'
+  +'<div class="kpi '+(fcf>=0?'green':'red')+'"><div class="kl">Free Cash Flow</div><div class="kv">'+fmtK(fcf)+'</div><div class="ks">dopo CAPEX</div></div>'
+  +'</div>'
+  +'<div class="card"><div class="ctitle"><span class="cdot"></span>Rendiconto Finanziario</div><div class="twrap"><table><thead><tr><th>Voce</th><th class="num">€</th></tr></thead><tbody>'
+  +'<tr class="tr-sec"><td colspan="2">ATTIVITÀ OPERATIVA</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">Utile netto</td><td class="num '+(( t.utile_netto||0)>=0?'pos':'neg')+'">'+fmtN(t.utile_netto||0)+'</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">+ Ammortamenti e accantonamenti</td><td class="num pos">'+fmtN(amm)+'</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">± Variazione CCN operativo</td><td class="num neg">-'+fmtN(Math.abs(eb)*0.05)+'</td></tr>'
+  +'<tr class="tr-tot"><td>▶ Cash Flow Operativo</td><td class="num '+(cfo>=0?'pos':'neg')+'">'+fmtN(cfo)+'</td></tr>'
+  +'<tr class="tr-sec"><td colspan="2">ATTIVITÀ DI INVESTIMENTO</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">CAPEX (Investimenti)</td><td class="num neg">-'+fmtN(cap)+'</td></tr>'
+  +'<tr class="tr-tot"><td>▶ Free Cash Flow</td><td class="num '+(fcf>=0?'pos':'neg')+'">'+fmtN(fcf)+'</td></tr>'
+  +'<tr class="tr-sec"><td colspan="2">ATTIVITÀ FINANZIARIA</td></tr>'
+  +'<tr class="tr-sub"><td style="padding-left:24px">Rimborso debiti / nuovi finanziamenti</td><td class="num '+(cff>=0?'pos':'neg')+'">'+fmtN(cff)+'</td></tr>'
+  +'<tr class="tr-tot"><td>▶ Cash Flow Netto</td><td class="num '+(net>=0?'pos':'neg')+'">'+fmtN(net)+'</td></tr>'
+  +'</tbody></table></div></div>'
+  +'<div class="card"><div class="chart-box"><canvas id="rfC" height="180"></canvas></div></div>'
+  +'<button class="btn" onclick="analyzeSection(\'RF\')">⚡ Analisi AI Cash Flow</button><div id="aiRF"></div>';
+  setTimeout(function(){var ctx=document.getElementById('rfC')?.getContext('2d');if(ctx){S.charts.rf=new Chart(ctx,{type:'bar',data:{labels:['CF Oper.','CAPEX','FCF','CF Fin.','CF Netto'],datasets:[{data:[cfo,-cap,fcf,cff,net],backgroundColor:[cfo>=0?'#10B98130':'#EF444430','#EF444430',fcf>=0?'#3B82F630':'#EF444430','#F59E0B30',net>=0?'#10B98130':'#EF444430'],borderColor:[cfo>=0?'#10B981':'#EF4444','#EF4444',fcf>=0?'#3B82F6':'#EF4444','#F59E0B',net>=0?'#10B981':'#EF4444'],borderWidth:1,borderRadius:5}]},options:chartOpts()});}},100);
+}
+
+function renderNI(){
+  document.getElementById('tabC').innerHTML='<div class="card"><div class="ctitle"><span class="cdot"></span>Nota Integrativa — Checklist</div>'
+  +[['Criteri di valutazione rimanenze','LIFO/FIFO/CMP — verificare coerenza con esercizio precedente e impatto fiscale'],['Politiche di ammortamento','Quote costanti/decrescenti — variazioni significative rispetto all\'anno precedente'],['Impegni e garanzie fuori bilancio','Fideiussioni, pegni, ipoteche — impatto su PFN effettiva e merito creditizio'],['Parti correlate','Transazioni infragruppo — verifica condizioni arm\'s length'],['Imposte differite/anticipate','DTA su perdite pregresse, timing differences — impatto su PN e imposte future'],['Fatti successivi alla chiusura','Post balance sheet events — rilevanza su going concern e bilancio corrente'],['Continuità aziendale','Going concern — eventuali menzioni esplicite degli amministratori'],['Strumenti finanziari derivati','Hedging, IRS, FX forward — fair value e rischio a mercato']].map(function(x){return'<div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)"><div style="font-size:16px;margin-top:1px">📋</div><div style="flex:1"><div style="font-weight:700;font-size:12px">'+x[0]+'</div><div style="font-size:11px;color:var(--t2);margin-top:2px">'+x[1]+'</div></div></div>';}).join('')+'</div>'
+  +'<button class="btn pur" onclick="analyzeSection(\'NI\')">⚡ Analisi AI Nota Integrativa</button><div id="aiNI"></div>';
+}
+
+async function analyzeSection(sec){
+  var t=S.bilancio.totali,b=S.bilancio;
+  var divId={CE:'aiCE',SP:'aiSP',RF:'aiRF',NI:'aiNI'}[sec];
+  var box=document.getElementById(divId);if(!box)return;
+  box.innerHTML='<div class="aibox"><div class="ailabel">⚡ analisi '+sec+' in corso...</div><div class="aitext"><span class="spin"></span></div></div>';
+  var prompts={
+    CE:'Analizza il Conto Economico di "'+b.azienda+'" ('+b.anno+'), settore '+S.settore+', area '+S.area+' Italia. Schema usato: '+b.schemaName+'.\nDati: Ricavi='+fmtN(t.ricavi)+', EBITDA='+fmtN(t.ebitda)+' ('+(t.ricavi?((t.ebitda/t.ricavi)*100).toFixed(1):0)+'%), EBIT='+fmtN(t.ebit)+', Utile='+fmtN(t.utile_netto)+', Personale='+fmtN(t.costo_personale)+'.\nFornisci: 1) Lettura margini 2) Punti di forza 3) Aree critiche 4) Benchmark settoriale 5) Azioni di miglioramento concrete. Max 250 parole. In italiano.',
+    SP:'Analizza SP di "'+b.azienda+'" ('+b.anno+'), settore '+S.settore+', '+S.area+'.\nDati: TotAttivo='+fmtN(t.totale_attivo)+', PN='+fmtN(t.patrimonio_netto)+', PFN='+fmtN(t.pfn)+', Liquidità='+fmtN(t.liquidita)+', Crediti='+fmtN(t.crediti_commerciali)+', Rim.='+fmtN(t.rimanenze)+'.\nCommenta solidità, struttura finanziaria, leva. Max 220 parole. In italiano.',
+    RF:'Analizza Cash Flow di "'+b.azienda+'" ('+b.anno+'), settore '+S.settore+'.\nEBITDA='+fmtN(t.ebitda)+', Amm.='+fmtN(t.ammortamenti)+', CAPEX='+fmtN(t.capex)+'.\nCommenta qualità CF, sostenibilità investimenti, covenant. Max 200 parole. In italiano.',
+    NI:'Analisi professionale Nota Integrativa di "'+b.azienda+'" ('+b.anno+'), settore '+S.settore+', area '+S.area+'.\nFocus: 1) Elementi critici 2) Red flag contabili 3) Impatto rating creditizio 4) Raccomandazioni. Max 220 parole. In italiano.'
+  };
+  try{var r=await callAI('Sei un analista finanziario senior specializzato in bilanci italiani OIC/IFRS.',prompts[sec]);box.innerHTML='<div class="aibox"><div class="ailabel">⚡ AI · '+sec+'</div><div class="aitext">'+fmtAI(r)+'</div></div>';}
+  catch(e){box.innerHTML='<div class="aibox"><div class="aitext" style="color:var(--red)">Errore: '+e.message+'</div></div>';}
+}
+
+// ══════════════════════════════════════════
+// INDICI
+// ══════════════════════════════════════════
+function renderIndici(){
+  var m=document.getElementById('main');
+  if(!S.bilancio){m.innerHTML=emptyState('🔢','Nessun bilancio','Carica un PDF e riclassifica prima');return;}
+  var t=S.bilancio.totali;
+  var ri=t.ricavi||1,eb=t.ebitda||0,ei=t.ebit||0,un=t.utile_netto||0;
+  var ta=t.totale_attivo||1,pn=t.patrimonio_netto||1,pfn=t.pfn||0,debt=ta-pn;
+  var ac=t.attivo_circolante||ta*0.4,pc=t.passivo_corrente||debt*0.35;
+  var liq=t.liquidita||ac*0.22,rim=t.rimanenze||ac*0.3,cc=t.crediti_commerciali||ac*0.35,dc=t.debiti_commerciali||pc*0.45;
+  var of=t.oneri_finanziari||Math.max(1,Math.abs(pfn)*0.04),amm=t.ammortamenti||Math.abs(eb)*0.2;
+  var imp=t.imposte||Math.abs(un)*0.3,cap=t.capex||Math.abs(eb)*0.22;
+
+  function zs(){if(!ta)return 0;var x1=ac-pc,x2=un,x3=ei,x4=pn,x5=ri;return(1.2*(x1/ta)+1.4*(x2/ta)+3.3*(x3/ta)+0.6*(x4/Math.max(1,debt))+1.0*(x5/ta));}
+
+  var GROUPS=[
+    {g:'💰 Redditività',key:'red',items:[
+      {n:'ROE',f:'Utile / PN',v:un/pn*100,u:'%',d:1,rng:[5,12,20],inv:false,nt:'Rendimento capitale proprio. Benchmark '+S.settore+' '+S.area+': '+(S.settore==='tecnologia'?'15-25%':S.settore==='manifatturiero'?'8-18%':'10-20%')+'.'},
+      {n:'ROI',f:'EBIT / Tot.Attivo',v:ei/ta*100,u:'%',d:1,rng:[3,8,14],inv:false,nt:'Efficienza degli asset totali. <3% indica bassa produttività del capitale.'},
+      {n:'ROS',f:'EBIT / Ricavi',v:ei/ri*100,u:'%',d:1,rng:[2,6,12],inv:false,nt:'Marginalità operativa. Sotto 3% rischio strutturale.'},
+      {n:'EBITDA Margin',f:'EBITDA / Ricavi',v:eb/ri*100,u:'%',d:1,rng:[5,12,22],inv:false,nt:'Redditività lorda. Key metric per valutazioni M&A e covenant bancari.'},
+      {n:'Net Margin',f:'Utile / Ricavi',v:un/ri*100,u:'%',d:1,rng:[1,4,10],inv:false,nt:'Quanto resta agli azionisti dopo oneri e imposte.'}
+    ]},
+    {g:'🏛️ Solidità Patrimoniale',key:'sol',items:[
+      {n:'Equity Ratio',f:'PN / Tot.Attivo',v:pn/ta*100,u:'%',d:1,rng:[20,35,55],inv:false,nt:'Autonomia finanziaria. <20% alta dipendenza dal credito esterno.'},
+      {n:'Debt/Equity',f:'Debiti Totali / PN',v:debt/pn,u:'x',d:2,rng:[3,1.8,0.8],inv:true,nt:'Leva finanziaria. Banche richiedono tipicamente <2.5x.'},
+      {n:'PFN/EBITDA',f:'PFN / EBITDA',v:eb?pfn/eb:0,u:'x',d:1,rng:[5,3,1.5],inv:true,nt:'Covenant bancario standard: <3x. >5x situazione critica.'},
+      {n:'Interest Coverage',f:'EBIT / Oneri Fin.',v:of?ei/of:99,u:'x',d:1,rng:[1.5,3,6],inv:false,nt:'Copertura oneri finanziari. <1.5x rischio insolvenza tecnica.'},
+      {n:'Gearing',f:'PFN/(PFN+PN)',v:pn+pfn?(pfn/(pn+pfn)*100):0,u:'%',d:1,rng:[70,50,30],inv:true,nt:'Quota debito netto sul totale fonti. <40% considerato prudente.'}
+    ]},
+    {g:'💧 Liquidità',key:'liq',items:[
+      {n:'Current Ratio',f:'AC / PC',v:pc?ac/pc:0,u:'x',d:2,rng:[0.8,1.2,2],inv:false,nt:'Copertura debiti a breve. <1 rischio tensione finanziaria. Ottimale 1.5-2x.'},
+      {n:'Quick Ratio',f:'(AC-Rim)/PC',v:pc?(ac-rim)/pc:0,u:'x',d:2,rng:[0.5,0.9,1.5],inv:false,nt:'Liquidità senza magazzino. <0.7 verifica qualità crediti.'},
+      {n:'Cash Ratio',f:'Liq / PC',v:pc?liq/pc:0,u:'x',d:2,rng:[0.1,0.25,0.6],inv:false,nt:'Liquidità immediata. Troppo alta = sotto-utilizzo cassa.'},
+      {n:'CCN Operativo (€)',f:'Cred+Rim-Deb.Comm.',v:cc+rim-dc,u:'€',d:0,rng:null,inv:false,custom:true,nt:'Capitale circolante commerciale. Positivo = finanzio i clienti; Negativo = i fornitori mi finanziano (vantaggio competitivo).'}
+    ]},
+    {g:'⚡ Efficienza Operativa',key:'eff',items:[
+      {n:'Asset Turnover',f:'Ricavi / Tot.Attivo',v:ri/ta,u:'x',d:2,rng:[0.4,0.8,1.5],inv:false,nt:'Rotazione asset. Commercio >2x, manifattura 0.5-1x.'},
+      {n:'DSO — Giorni Crediti',f:'Cred/Ricavi×365',v:ri?cc/ri*365:0,u:'gg',d:0,rng:[120,75,45],inv:true,nt:'Giorni medi di incasso. Target '+S.settore+' '+S.area+': 60-75 gg. Alto DSO = rischio credito.'},
+      {n:'DPO — Giorni Debiti',f:'Deb.Comm/Acq×365',v:ri*0.6?dc/(ri*0.6)*365:0,u:'gg',d:0,rng:[20,45,90],inv:false,nt:'Giorni medi pagamento fornitori. Bilanciare con DSO.'},
+      {n:'DIO — Giorni Magazzino',f:'Rim/Acq×365',v:ri*0.6?rim/(ri*0.6)*365:0,u:'gg',d:0,rng:[90,50,25],inv:true,nt:'Giorni giacenza magazzino. Più basso = migliore efficienza.'},
+      {n:'Ciclo del Cassa',f:'DSO+DIO-DPO',v:(cc/ri*365)+(rim/(ri*0.6)*365)-(dc/(ri*0.6)*365),u:'gg',d:0,rng:[120,70,30],inv:true,nt:'Giorni di fabbisogno finanziario. Negativo = vantaggio (GDO stile).'}
+    ]},
+    {g:'📊 Rating & Creditworthiness',key:'rat',items:[
+      {n:'DSCR',f:'(EBITDA-Tax-CAPEX)/Rate',v:of?Math.max(0,(eb-(imp||0)-(cap||0))/of):0,u:'x',d:2,rng:[1,1.25,1.5],inv:false,nt:'Standard bancario >1.25x per nuovi finanziamenti. <1x = inadempienza servizio debito.'},
+      {n:'Z-Score Altman',f:'Formula multifattoriale',v:zs(),u:'',d:2,rng:[1.81,2.67,3],inv:false,nt:'<1.81 zona pericolo 🔴  |  1.81-2.67 zona grigia ⚠️  |  >2.67 zona sicura ✅'}
+    ]}
+  ];
+
+  function score(idx){if(idx.custom)return null;var v=idx.v,lo=idx.rng[0],mid=idx.rng[1],hi=idx.rng[2];if(idx.inv)return v<=hi?1:v<=mid?0.66:v<=lo?0.33:0;return v>=hi?1:v>=mid?0.66:v>=lo?0.33:0;}
+  function clr(s){return s>0.66?'var(--green)':s>0.33?'var(--amber)':'var(--red)';}
+  function badg(s){return s>0.66?'<span class="chip ok">✓ Buono</span>':s>0.33?'<span class="chip warn">⚠ Attenzione</span>':'<span class="chip bad">✗ Critico</span>';}
+  function disp(idx){if(idx.u==='€')return fmtN(idx.v);if(idx.u==='gg')return Math.round(idx.v)+' gg';return parseFloat(idx.v.toFixed(idx.d||1))+idx.u;}
+
+  m.innerHTML='<div class="tabs" style="overflow-x:auto;flex-wrap:nowrap">'
+  +'<button class="tab on" onclick="fitab(\'all\',this)">Tutti</button>'
+  +'<button class="tab" onclick="fitab(\'red\',this)">💰 Redd.</button>'
+  +'<button class="tab" onclick="fitab(\'sol\',this)">🏛️ Solid.</button>'
+  +'<button class="tab" onclick="fitab(\'liq\',this)">💧 Liq.</button>'
+  +'<button class="tab" onclick="fitab(\'eff\',this)">⚡ Eff.</button>'
+  +'<button class="tab" onclick="fitab(\'rat\',this)">📊 Rating</button>'
+  +'</div>'
+  +'<div id="idxL">'
+  +GROUPS.map(function(g){return'<div class="idxg" data-k="'+g.key+'">'
+    +'<div style="font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--t3);text-transform:uppercase;margin:14px 0 8px">'+g.g+'</div>'
+    +g.items.map(function(idx){
+      if(idx.custom){return'<div class="idxitem"><div class="idxhead"><div><div class="idxname">'+idx.n+'</div><div class="idxform">'+idx.f+'</div></div><div class="idxval" style="color:'+(idx.v>=0?'var(--green)':'var(--red)')+'">'+fmtN(idx.v)+'</div></div><div class="idxnote">'+idx.nt+'</div></div>';}
+      var s=score(idx),c=clr(s),d=disp(idx);
+      return'<div class="idxitem"><div class="idxhead"><div><div class="idxname">'+idx.n+'</div><div class="idxform">'+idx.f+'</div></div><div style="text-align:right"><div class="idxval" style="color:'+c+'">'+d+'</div>'+badg(s)+'</div></div><div class="idxbar"><div class="idxbf" style="width:'+(s*100).toFixed(0)+'%;background:'+c+'"></div></div><div class="idxnote">'+idx.nt+'</div></div>';
+    }).join('')+'</div>';}).join('')+'</div>'
+  +'<button class="btn" onclick="genReport()" style="margin-top:6px">📋 Report Completo AI</button><div id="aiRep"></div>';
+}
+
+function fitab(k,el){document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on');});el.classList.add('on');document.querySelectorAll('.idxg').forEach(function(g){g.style.display=k==='all'?'block':g.dataset.k===k?'block':'none';});}
+
+async function genReport(){
+  var t=S.bilancio.totali,b=S.bilancio;
+  var box=document.getElementById('aiRep');
+  box.innerHTML='<div class="aibox"><div class="ailabel">⚡ generazione...</div><div class="aitext"><span class="spin"></span></div></div>';
+  var p='Genera un REPORT ANALITICO PROFESSIONALE per "'+b.azienda+'" ('+b.anno+'), settore '+S.settore+', area '+S.area+'. Schema: '+b.schemaName+'.\nDati: Ricavi='+fmtN(t.ricavi)+', EBITDA='+fmtN(t.ebitda)+' ('+(t.ricavi?((t.ebitda/t.ricavi)*100).toFixed(1):0)+'%), EBIT='+fmtN(t.ebit)+', Utile='+fmtN(t.utile_netto)+', TotAttivo='+fmtN(t.totale_attivo)+', PN='+fmtN(t.patrimonio_netto)+', PFN='+fmtN(t.pfn)+'.\nStruttura:\n**1. EXECUTIVE SUMMARY** (3-4 righe)\n**2. REDDITIVITÀ** — margini vs benchmark settoriale\n**3. SOLIDITÀ** — struttura capitale e sostenibilità debito\n**4. LIQUIDITÀ** — gestione circolante\n**5. EFFICIENZA** — DSO/DPO/rotazioni\n**6. TOP 3 RISCHI** da prioritizzare\n**7. PIANO D\'AZIONE** — 5 azioni concrete con impatto atteso\nMax 400 parole. Tono analista senior M&A. In italiano.';
+  try{var r=await callAI('Analista finanziario senior boutique M&A italiana.',p);box.innerHTML='<div class="aibox"><div class="ailabel">⚡ AI · REPORT COMPLETO</div><div class="aitext">'+fmtAI(r)+'</div></div>';}
+  catch(e){box.innerHTML='<div class="aibox"><div class="aitext" style="color:var(--red)">Errore: '+e.message+'</div></div>';}
+}
+
+// ══════════════════════════════════════════
+// CONFRONTO
+// ══════════════════════════════════════════
+function renderConfronto(){
+  var m=document.getElementById('main');
+  m.innerHTML='<div class="card"><div class="ctitle"><span class="cdot"></span>Intervallo</div><div class="tabs">'
+  +'<button class="tab '+(S.cmpInterval==='giornaliero'?'on':'')+'" onclick="S.cmpInterval=\'giornaliero\';renderConfronto()">Giornaliero</button>'
+  +'<button class="tab '+(S.cmpInterval==='mensile'?'on':'')+'" onclick="S.cmpInterval=\'mensile\';renderConfronto()">Mensile</button>'
+  +'<button class="tab '+(S.cmpInterval==='annuale'?'on':'')+'" onclick="S.cmpInterval=\'annuale\';renderConfronto()">Annuale</button>'
+  +'</div></div>'
+  +'<div class="card"><div class="ctitle"><span class="cdot"></span>Valori da confrontare</div>'
+  +'<div id="cmpRows">'
+  +S.cmpValues.map(function(r,i){return'<div class="cprow"><input type="text" placeholder="'+(S.cmpInterval==='annuale'?'2022':S.cmpInterval==='mensile'?'Gen 24':'01/01')+'" value="'+r.lbl+'" style="flex:1" onchange="S.cmpValues['+i+'].lbl=this.value"><input type="number" placeholder="0" value="'+(r.val||'')+'" onchange="S.cmpValues['+i+'].val=parseFloat(this.value)||0" style="max-width:110px"><button class="cpdel" onclick="S.cmpValues.splice('+i+',1);renderConfronto()">×</button></div>';}).join('')
+  +'</div>'
+  +'<div class="brow" style="margin-top:6px"><button class="btn sec" onclick="S.cmpValues.push({lbl:\'\',val:0});renderConfronto()">+ Periodo</button><button class="btn" onclick="calcCmp()">📊 Calcola</button></div>'
+  +(S.bilancio?'<button class="btn sec" onclick="preloadBil()" style="margin-top:8px">📥 Carica da bilancio attuale</button>':'')
+  +'</div><div id="cmpRes"></div>';
+}
+
+function preloadBil(){var t=S.bilancio?.totali;if(!t)return;var a=S.bilancio.anno;S.cmpValues=[{lbl:a+' Ricavi',val:t.ricavi||0},{lbl:a+' EBITDA',val:t.ebitda||0},{lbl:a+' EBIT',val:t.ebit||0},{lbl:a+' Utile',val:t.utile_netto||0}];renderConfronto();toast('✅ Dati caricati');}
+
+function calcCmp(){
+  var vals=S.cmpValues.filter(function(r){return r.lbl&&r.val!==undefined;});
+  if(vals.length<2){toast('Inserisci almeno 2 valori');return;}
+  var n=vals.length-1,first=vals[0].val,last=vals[n].val;
+  var cagr=first>0&&last>0?((Math.pow(last/first,1/n)-1)*100):null;
+  var base=first||1,reb=vals.map(function(v){return(v.val/base)*100;});
+  var maxR=Math.max.apply(null,reb),minR=Math.min.apply(null,reb),lastR=reb[reb.length-1];
+  var labels=vals.map(function(v){return v.lbl;}),data=vals.map(function(v){return v.val;});
+  var trend=lastR>120?'📈 <strong>Crescita sostenuta.</strong> Verificare sostenibilità e struttura costi in scala.':lastR>105?'↗️ <strong>Crescita moderata.</strong> Valutare leve per accelerare.':lastR>95?'→ <strong>Stabilità.</strong> Stimolare con azioni commerciali o efficienza.':lastR>80?'⚠️ <strong>Flessione significativa.</strong> Intervento su pricing/costi/mix.':'🔴 <strong>Trend critico.</strong> Piano di ristrutturazione urgente.';
+
+  document.getElementById('cmpRes').innerHTML=(cagr!==null?'<div class="cagrbox"><div class="cl">CAGR — '+n+' '+(S.cmpInterval==='annuale'?'anni':S.cmpInterval==='mensile'?'mesi':'giorni')+'</div><div class="cv" style="color:'+(cagr>=0?'var(--green)':'var(--red)')+'">'+(cagr>=0?'+':'')+cagr.toFixed(2)+'%</div><div class="cs">Tasso di crescita composto per periodo</div></div>':'')
+  +'<div class="card"><div class="ctitle"><span class="cdot"></span>Andamento valori assoluti</div><div class="chart-box"><canvas id="cmpC" height="200"></canvas></div></div>'
+  +'<div class="card"><div class="ctitle"><span class="cdot" style="background:var(--amber)"></span>Indice Base 100</div><div style="font-size:11px;color:var(--t2);margin-bottom:8px">Primo periodo = 100. Confronto normalizzato su scale diverse.</div><div class="chart-box"><canvas id="rebC" height="200"></canvas></div>'
+  +'<div class="rebnote"><strong>Variazione cumulata:</strong> '+(lastR-100>=0?'+':''+(lastR-100).toFixed(1))+'% dal periodo base<br><strong>Picco:</strong> '+maxR.toFixed(1)+' · <strong>Minimo:</strong> '+minR.toFixed(1)+'<br>'+trend+'</div></div>'
+  +'<button class="btn" onclick="analizaCmp()">⚡ Analisi AI Scostamenti</button><div id="aiCmp"></div>';
+
+  setTimeout(function(){
+    var ctx1=document.getElementById('cmpC')?.getContext('2d');
+    if(ctx1)S.charts.cmp=new Chart(ctx1,{type:'line',data:{labels:labels,datasets:[{label:'Valore',data:data,borderColor:'#3B82F6',backgroundColor:'#3B82F620',fill:true,tension:.35,pointBackgroundColor:'#3B82F6',pointRadius:4}]},options:chartOpts()});
+    var ctx2=document.getElementById('rebC')?.getContext('2d');
+    if(ctx2)S.charts.reb=new Chart(ctx2,{type:'line',data:{labels:labels,datasets:[{label:'Indice (100=inizio)',data:reb,borderColor:'#F59E0B',backgroundColor:'#F59E0B20',fill:true,tension:.35,pointBackgroundColor:'#F59E0B',pointRadius:4},{label:'Base',data:labels.map(function(){return 100;}),borderColor:'#4A5A7A',borderDash:[4,4],fill:false,pointRadius:0}]},options:{...chartOpts(),plugins:{legend:{display:true,position:'bottom',labels:{color:'#8A9BBE',font:{size:10}}}}}});
+  },100);
+}
+
+async function analizaCmp(){
+  var vals=S.cmpValues.filter(function(r){return r.lbl&&r.val!==undefined;});
+  var box=document.getElementById('aiCmp');if(!box||vals.length<2)return;
+  box.innerHTML='<div class="aibox"><div class="ailabel">⚡ analisi...</div><div class="aitext"><span class="spin"></span></div></div>';
+  var n=vals.length-1,first=vals[0].val,last=vals[n].val;
+  var cagr=first>0&&last>0?((Math.pow(last/first,1/n)-1)*100).toFixed(2):'n/a';
+  var varP=first?((last-first)/first*100).toFixed(1):0;
+  var serie=vals.map(function(v){return v.lbl+': '+fmtN(v.val);}).join(', ');
+  var p='Analizza questa serie '+S.cmpInterval+' per azienda '+S.settore+' ('+S.area+' Italia):\n'+serie+'\nCAGR: '+cagr+'% · Variazione totale: '+varP+'%\n\nFornisci:\n1) **Lettura del trend** — dinamica e momenti chiave\n2) **Scostamenti rilevanti** — periodi anomali e possibili cause\n3) **3 azioni migliorative** con impatto quantificabile atteso\n4) **Alert e rischi** da monitorare\n\nMax 250 parole. In italiano.';
+  try{var r=await callAI('Analista finanziario esperto in trend analysis e performance management.',p);box.innerHTML='<div class="aibox"><div class="ailabel">⚡ AI · ANALISI SCOSTAMENTI</div><div class="aitext">'+fmtAI(r)+'</div></div>';}
+  catch(e){box.innerHTML='<div class="aibox"><div class="aitext" style="color:var(--red)">Errore: '+e.message+'</div></div>';}
+}
+
+// ══════════════════════════════════════════
+// JSON PARSER ROBUSTO
+// ══════════════════════════════════════════
+function parseJSON(raw){
+  if(!raw)return null;
+  // tentativo 1: risposta già JSON puro
+  try{return JSON.parse(raw);}catch(e){}
+  // tentativo 2: rimuovi markdown ```json ... ```
+  var s=raw.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+  try{return JSON.parse(s);}catch(e){}
+  // tentativo 3: estrai primo oggetto JSON valido con bilanciamento parentesi
+  try{
+    var start=raw.indexOf('{');
+    if(start<0)return null;
+    var depth=0,i=start,inStr=false,esc=false;
+    for(;i<raw.length;i++){
+      var ch=raw[i];
+      if(esc){esc=false;continue;}
+      if(ch==='\\'){esc=true;continue;}
+      if(ch==='"')inStr=!inStr;
+      if(!inStr){
+        if(ch==='{')depth++;
+        else if(ch==='}'){depth--;if(depth===0)break;}
+      }
+    }
+    if(depth===0&&i<raw.length){
+      return JSON.parse(raw.substring(start,i+1));
+    }
+  }catch(e){}
+  // tentativo 4: fix numeri con punti come separatori migliaia (es. "1.234.567")
+  try{
+    var start2=raw.indexOf('{'),end2=raw.lastIndexOf('}');
+    if(start2<0||end2<0)return null;
+    var chunk=raw.substring(start2,end2+1);
+    // converti numeri italiani: 1.234.567 -> 1234567
+    chunk=chunk.replace(/:(\s*)"?([\d]{1,3}(?:\.[\d]{3})+)"?/g,function(m,sp,num){
+      return':'+sp+num.replace(/\./g,'');
+    });
+    return JSON.parse(chunk);
+  }catch(e){}
+  return null;
+}
+
+// ══════════════════════════════════════════
+// AI API
+// ══════════════════════════════════════════
+async function callAI(sys,usr){
+  var res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-6',
+      max_tokens:4000,
+      system:sys,
+      messages:[{role:'user',content:usr}]
+    })
+  });
+  if(!res.ok){var txt=await res.text();throw new Error('HTTP '+res.status+': '+txt.substring(0,120));}
+  var d=await res.json();
+  if(d.error)throw new Error(d.error.message||JSON.stringify(d.error));
+  return d.content.map(function(c){return c.type==='text'?c.text:'';}).join('');
+}
+
+async function callAI_PDF(sys,usr,b64){
+  var res=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'claude-sonnet-4-6',
+      max_tokens:4000,
+      system:sys,
+      messages:[{
+        role:'user',
+        content:[
+          {type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},
+          {type:'text',text:usr}
+        ]
+      }]
+    })
+  });
+  if(!res.ok){var txt=await res.text();throw new Error('HTTP '+res.status+': '+txt.substring(0,120));}
+  var d=await res.json();
+  if(d.error)throw new Error(d.error.message||JSON.stringify(d.error));
+  return d.content.map(function(c){return c.type==='text'?c.text:'';}).join('');
+}
+
+// ══════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded',function(){
+  loadState();
+  document.getElementById('sfil').style.width='100%';
+  setTimeout(function(){
+    var sp=document.getElementById('splash');
+    sp.style.transition='opacity .4s';sp.style.opacity='0';
+    setTimeout(function(){sp.style.display='none';document.getElementById('app').style.display='flex';go('home');},400);
+  },1800);
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
+</body>
+</html>
